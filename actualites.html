@@ -182,6 +182,34 @@ footer{background:var(--navy-dark);color:var(--white);padding:70px 0 26px}
   .nav-drop.active .nav-sub{max-height:300px}
 }
 </style>
+<style>#btn-gallery[hidden]{display:none !important}</style>
+<script>
+/* Bouton "Voir la galerie" : visible seulement s'il y a des photos pour ce slug */
+var GALERIE_TEXTE;
+function boutonGalerie(slug){
+  var b=document.getElementById('btn-gallery');
+  b.hidden=true;b.dataset.slug=slug;
+  if(!GALERIE_TEXTE) GALERIE_TEXTE=fetch('https://docs.google.com/spreadsheets/d/e/2PACX-1vSMFnO43ctZMNrTQN2GWTwCxbKGE7yTtAN-Ryv35dBLV174GkOj64TeOHNJTDmpf1mHqwUdo9acz4oj/pub?gid=1059445486&single=true&output=csv').then(function(r){if(!r.ok) throw new Error();return r.text();}).catch(function(e){GALERIE_TEXTE=null;throw e;});
+  GALERIE_TEXTE.then(function(t){
+    var rows=[],row=[],v='',q=false;
+    for(var i=0;i<t.length;i++){
+      var c=t[i];
+      if(q){ if(c==='"'&&t[i+1]==='"'){v+='"';i++;} else if(c==='"') q=false; else v+=c; }
+      else if(c==='"') q=true;
+      else if(c===','){row.push(v);v='';}
+      else if(c==='\n'){row.push(v);rows.push(row);row=[];v='';}
+      else if(c!=='\r') v+=c;
+    }
+    row.push(v);rows.push(row);
+    var h=rows[0].map(function(x){return x.trim().toLowerCase();}),s=h.indexOf('slug'),m=h.indexOf('image');
+    var n=rows.slice(1).filter(function(r){return (r[s]||'').trim()===slug&&(r[m]||'').trim();}).length;
+    if(!n||b.dataset.slug!==slug) return;
+    var txt=Array.prototype.filter.call(b.childNodes,function(x){return x.nodeType===3&&x.textContent.trim();}).pop()||b.querySelector('span:last-child');
+    if(txt) txt.textContent=txt.textContent.replace(/\s*\(\d+\)\s*$/,'').replace(/\s+$/,'')+' ('+n+')';
+    b.hidden=false;
+  }).catch(function(){});
+}
+</script>
 </head>
 <body>
 
@@ -252,7 +280,7 @@ footer{background:var(--navy-dark);color:var(--white);padding:70px 0 26px}
       <div class="action-bar">
         <div class="action-bar-title">Partager &amp; aller plus loin</div>
         <div class="action-buttons">
-          <a class="action-btn gallery" id="btn-gallery" href="galerie.html">
+          <a class="action-btn gallery" id="btn-gallery" hidden href="galerie.html">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
             Voir la galerie de cette actualité
           </a>
@@ -448,6 +476,7 @@ footer{background:var(--navy-dark);color:var(--white);padding:70px 0 26px}
     document.getElementById('detail-image').alt = actu.titre;
     document.getElementById('detail-content').textContent = actu.contenu;
     document.getElementById('btn-gallery').href = `galerie.html?slug=${encodeURIComponent(actu.slug)}`;
+    boutonGalerie(actu.slug);
 
     const shareUrl = `https://www.snaong.org/actualites.html?slug=${encodeURIComponent(actu.slug)}`;
     document.getElementById('btn-whatsapp').href = `https://wa.me/?text=${encodeURIComponent(actu.titre + ' - ' + shareUrl)}`;
