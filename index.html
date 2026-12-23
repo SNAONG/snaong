@@ -521,6 +521,8 @@ footer{background:var(--navy-dark);color:var(--white);padding:70px 0 26px}
   /* ---- Actualités récentes depuis le Sheet CSV ---- */
   const ACTUS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSMFnO43ctZMNrTQN2GWTwCxbKGE7yTtAN-Ryv35dBLV174GkOj64TeOHNJTDmpf1mHqwUdo9acz4oj/pub?gid=2026034436&single=true&output=csv";
 
+  function proteger(v){ return String(v || '').replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; }); }
+
   function parseCSV(text){
     const rows = [];
     let row = [], field = '', inQuotes = false;
@@ -594,8 +596,8 @@ footer{background:var(--navy-dark);color:var(--white);padding:70px 0 26px}
     const latest = actus.slice(0,6);
     track.innerHTML = latest.map(a => `
       <a href="actualites.html?slug=${encodeURIComponent(a.slug)}" class="actu-card">
-        <div class="actu-media"><img src="${a.image || 'hero.png'}" alt="${a.titre}" loading="lazy"></div>
-        <div class="actu-body"><span class="actu-date">${a.date}</span><h3>${a.titre}</h3><p>${resume(a.contenu, 90)}</p></div>
+        <div class="actu-media"><img src="${proteger(a.image || 'hero.png')}" alt="${proteger(a.titre)}" loading="lazy"></div>
+        <div class="actu-body"><span class="actu-date">${proteger(a.date)}</span><h3>${proteger(a.titre)}</h3><p>${proteger(resume(a.contenu, 90))}</p></div>
       </a>`).join('');
     initActusCarousel();
   }
