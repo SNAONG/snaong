@@ -219,8 +219,13 @@
       <button type="button" id="tabGal">Galerie</button>
       <button type="button" id="tabEq">Équipe</button>
       <button type="button" id="tabMsg" hidden>Messages</button>
+      <button type="button" data-x="projets">Projets</button>
+      <button type="button" data-x="documents">Documents</button>
+      <button type="button" data-x="missions">Volontariat</button>
+      <button type="button" data-x="anciens">Anciens volontaires</button>
       <button type="button" id="tabComptes">Comptes</button>
     </div>
+    <main id="mainX" hidden><div class="head"><div><h2 id="xH"></h2><p>Les changements apparaissent sur le site au bout de quelques minutes.</p></div><button class="btn btn-v" id="xNew" type="button">+ Ajouter</button></div><div class="list" id="xList"></div></main>
     <main id="mainComptes" hidden>
       <div class="head">
         <div>
@@ -232,7 +237,7 @@
       <div class="list" id="accList"></div>
     </main>
     <main id="mainGal" hidden>
-      <div class="head"><div><h2>Galerie</h2><p>Un album par événement. Chaque album est lié à une actualité.</p></div>
+      <div class="head"><div><h2>Galerie</h2><p>Un album par événement. Chaque album est lié à une actualité ou à un projet.</p></div>
       <button class="btn btn-v" id="gNew" type="button">+ Nouvel album</button></div>
       <div class="list" id="gList"></div>
     </main>
@@ -255,7 +260,7 @@
   <div class="ov" id="galOv" hidden><div class="modal" role="dialog" aria-modal="true">
     <div class="m-h"><h3 id="gH">Album</h3><button class="m-x" id="gX" type="button" aria-label="Fermer">&times;</button></div>
     <div class="m-b">
-      <div class="fld"><label for="gTitre">Actualité liée à l'album</label><select id="gTitre"></select></div>
+      <div class="fld"><label for="gTitre">Actualité ou projet lié à l'album</label><select id="gTitre"></select></div>
       <div class="row2" hidden><div class="fld"><label for="gDate">Date</label><input type="date" id="gDate" /></div>
       <div class="fld"><label for="gCat">Catégorie</label><input type="text" id="gCat" maxlength="40" /></div></div>
       <div class="fld"><label for="gFiles">Ajouter des photos</label><input type="file" id="gFiles" accept="image/*" multiple /></div>
@@ -278,7 +283,13 @@
       <button class="btn" id="eDel" type="button" style="color:#b3261e">Supprimer</button>
     </div></div></div>
 
-  <!-- Éditeur -->
+  <div class="ov" id="xOv" hidden><div class="modal" role="dialog" aria-modal="true">
+  <div class="m-h"><h3 id="xT"></h3><button class="m-x" id="xX" type="button" aria-label="Fermer">&times;</button></div>
+  <div class="m-b"><div id="xF" style="display:grid;gap:16px;grid-template-columns:minmax(0,1fr)"></div><p id="xErr" role="alert" style="color:#b3261e"></p>
+    <button class="btn btn-v" id="xSave" type="button">Enregistrer</button>
+    <button class="btn" id="xDel" type="button" style="color:#b3261e">Supprimer</button></div></div></div>
+
+<!-- Éditeur -->
   <div class="ov" id="editOv" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="edTitle">
       <div class="m-h"><h3 id="edTitle">Nouvelle actualité</h3><button class="m-x" id="edX" type="button" aria-label="Fermer">&times;</button></div>
@@ -543,6 +554,7 @@ $('logout').addEventListener('click',()=>logout(''));
 
 /* ---------- Onglets ---------- */
 function showTab(t){
+  $('mainX').hidden=true;document.querySelectorAll('[data-x]').forEach(b=>b.classList.remove('on'));
   const c=t==='comptes'&&isPres();
   const g=t==='galerie';$('mainGal').hidden=!g;['Eq','Msg'].forEach(n=>{const on=t===n;$('main'+n).hidden=!on;$('tab'+n).classList.toggle('on',on);});const x=t==='Eq'||t==='Msg';$('tabGal').classList.toggle('on',g);$('mainActus').hidden=c||g||x;$('mainComptes').hidden=!c;
   $('tabActus').classList.toggle('on',!c&&!g&&!x);$('tabComptes').classList.toggle('on',c);
@@ -860,7 +872,7 @@ function draw(){
 async function open(l){
   const a=l?l[0]:null;cle=a?a.cle:'';photos=l?l.map(p=>({image:p.image,legende:p.legende})):[];
   $('gH').textContent=a?'Modifier l\'album':'Nouvel album';
-  const sel=$('gTitre');sel.textContent='';if(a){sel.append(mk('option',{value:a.cle,textContent:a.titre}));}else{const r=await api('actu_list');((r&&r.items)||[]).forEach(x=>{if(x.slug)sel.append(mk('option',{value:x.slug,textContent:x.titre}));});}sel.disabled=!!a;$('gDate').value=a&&a.date?a.date:today();$('gCat').value=a?a.categorie:'';
+  const sel=$('gTitre');sel.textContent='';if(a){sel.append(mk('option',{value:a.cle,textContent:a.titre}));}else{const r=await api('actu_list');const pj=await api('x_list',{type:'projets'});[...((r&&r.items)||[]),...((pj&&pj.items)||[])].forEach(x=>{if(x.slug)sel.append(mk('option',{value:x.slug,textContent:x.titre}));});}sel.disabled=!!a;$('gDate').value=a&&a.date?a.date:today();$('gCat').value=a?a.categorie:'';
   $('gDel').hidden=!(a&&isPres());delete $('gDel').dataset.sur;$('gDel').textContent='Supprimer l\'album';$('gErr').textContent='';draw();$('galOv').hidden=false;relock();
 }
 function lockBtns(v){busy=v;$('gSave').disabled=$('gDel').disabled=$('gFiles').disabled=v;}
@@ -951,6 +963,84 @@ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=
 b.addEventListener('click',function(){if(!ev) return;ev.prompt();ev.userChoice.finally(function(){ev=null;b.hidden=true;});});
 window.addEventListener('appinstalled',function(){b.hidden=true;});
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)) document.getElementById('iosHint').hidden=false;
+})();
+</script>
+<script>
+(function(){
+const T={
+ projets:{nom:'Projets',f:[['titre','Titre'],['en_cours','État','sel',[['oui','En cours'],['non','Exécuté']]],['periode','Période'],['zone','Zone'],['domaine','Domaine'],['partenaire','Partenaire'],['description','Description','area'],['image','Photo','img']]},
+ documents:{nom:'Documents',f:[['titre','Titre'],['categorie','Catégorie','list',['Administratifs','Rapports','Politiques']],['annee','Année'],['description','Texte / description','area'],['lien','Fichier PDF (facultatif)','pdf'],['chiffre','Chiffre clé (facultatif)'],['legende','Légende du chiffre (facultatif)']]},
+ missions:{nom:'Missions de volontariat',f:[['titre','Titre de la mission'],['domaine','Domaine'],['lieu','Lieu'],['duree','Durée'],['profil','Profil recherché'],['description','Description','area'],['ouverte','Visible sur le site','sel',[['oui','Oui, mission ouverte'],['non','Non, fermée']]]]},
+ anciens:{nom:'Anciens volontaires',f:[['nom','Nom complet'],['pays','Pays'],['annee','Année'],['mission','Mission'],['temoignage','Témoignage','area'],['photo','Photo','img']]}
+};
+let type='projets',cur=null,busy=false,sure=false,inputs={};
+const mk=(t,p)=>Object.assign(document.createElement(t),p||{});
+const msg=r=>(r&&r.erreur==='lien')?'Lien invalide (il doit commencer par https://).':MSG[r&&r.erreur]||MSG.serveur;
+const key=()=>T[type].f[0][0];
+const lock2=v=>{busy=v;$('xSave').disabled=$('xDel').disabled=v;};
+const close=()=>{if(busy)return;$('xOv').hidden=true;relock();};
+async function load(){
+  const t=type,box=$('xList');box.textContent='Chargement...';
+  const r=await api('x_list',{type:t});
+  if(t!==type)return;
+  if(!r||!r.ok){box.textContent=msg(r);return;}
+  box.textContent=r.items.length?'':'Aucun élément pour le moment.';
+  r.items.slice().reverse().forEach(m=>{
+    const extra=type==='projets'?(/^oui$/i.test(m.en_cours)?'En cours':'Exécuté'):m.categorie||m.lieu||m.annee||'';
+    const b=mk('button',{type:'button',className:'btn',textContent:m[key()]+(extra?' - '+extra:''),onclick:()=>open(m)});
+    b.style.cssText='display:block;width:100%;text-align:left;margin-bottom:8px;overflow-wrap:anywhere';box.append(b);
+  });
+}
+function upload(input,hint,kind){
+  return async e=>{
+    const file=e.target.files[0];e.target.value='';if(!file)return;
+    lock2(true);hint.textContent='Envoi en cours...';
+    try{
+      let r;
+      if(kind==='img'){const u=await toJpeg(file);r=await api('img_upload',{data:u.split(',')[1]});}
+      else{
+        if(file.size>5*1024*1024)throw new Error('pdf');
+        const u=await new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=ko;fr.readAsDataURL(file);});
+        r=await api('pdf_upload',{data:u.split(',')[1],nom:file.name});
+      }
+      if(r&&r.ok){input.value=r.url;hint.textContent='Fichier prêt. Pense à enregistrer.';}else hint.textContent=msg(r);
+    }catch(x){hint.textContent=x.message==='pdf'?'PDF trop lourd (5 Mo maximum).':MSG[x.message]||MSG.serveur;}
+    lock2(false);
+  };
+}
+function open(m){
+  cur=m;sure=false;inputs={};const box=$('xF');box.textContent='';
+  T[type].f.forEach(([k,label,kind,opts])=>{
+    const d=mk('div',{className:'fld'});d.append(mk('label',{textContent:label}));
+    let i;
+    if(kind==='area'){i=mk('textarea',{maxLength:5000});}
+    else if(kind==='sel'){i=mk('select');opts.forEach(([v,t])=>i.append(mk('option',{value:v,textContent:t})));}
+    else i=mk('input',{type:'text',maxLength:(kind==='img'||kind==='pdf')?600:200});
+    i.value=m?(kind==='sel'?(/^(oui|o|yes|y|1|true|vrai)$/i.test(m[k])?'oui':'non'):m[k]):(kind==='sel'?'oui':'');
+    if(kind==='list'){const l=mk('datalist',{id:'xl'+k});opts.forEach(v=>l.append(mk('option',{value:v})));i.setAttribute('list','xl'+k);d.append(l);}
+    inputs[k]=i;d.append(i);
+    if(kind==='img'||kind==='pdf'){
+      const hint=mk('div',{className:'hint',textContent:i.value?'Fichier enregistré. Vide la case pour le retirer.':'Aucun fichier'});
+      const f=mk('input',{type:'file',accept:kind==='img'?'image/*':'application/pdf'});f.onchange=upload(i,hint,kind);d.append(f,hint);
+    }
+    box.append(d);
+  });
+  $('xT').textContent=(m?'Modifier - ':'Ajouter - ')+T[type].nom;$('xErr').textContent='';
+  $('xDel').hidden=!(m&&isPres());$('xDel').textContent='Supprimer';$('xOv').hidden=false;relock();
+}
+async function send(action,data){
+  lock2(true);const r=await api(action,Object.assign({type:type},data));lock2(false);
+  if(r&&r.ok){close();toast('Enregistré');load();}else $('xErr').textContent=msg(r);
+}
+$('xSave').onclick=()=>{const item={row:cur?cur.row:0,chk:cur?cur[key()]:''};Object.keys(inputs).forEach(k=>item[k]=inputs[k].value.trim());send('x_save',{item});};
+$('xDel').onclick=()=>{if(sure)send('x_delete',{row:cur.row,chk:cur[key()]});else{sure=true;$('xDel').textContent='Confirmer la suppression';}};
+$('xNew').onclick=()=>open(null);$('xX').onclick=close;
+document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{
+  type=b.dataset.x;showTab('x');
+  ['mainActus','mainGal','mainEq','mainMsg','mainComptes'].forEach(id=>$(id).hidden=true);
+  ['tabActus','tabGal','tabEq','tabMsg','tabComptes'].forEach(id=>$(id).classList.remove('on'));
+  b.classList.add('on');$('mainX').hidden=false;$('xH').textContent=T[type].nom;load();
+});
 })();
 </script>
 </body>
