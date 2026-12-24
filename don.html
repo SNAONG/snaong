@@ -217,6 +217,7 @@ footer{background:var(--navy-dark);color:var(--white);padding:70px 0 26px}
   .nav-drop.active .nav-sub{max-height:300px}
 }
 </style>
+<script src="envoi.js"></script>
 </head>
 <body>
 
@@ -542,7 +543,7 @@ footer{background:var(--navy-dark);color:var(--white);padding:70px 0 26px}
     const body = `Nom : ${name}\nEmail : ${email}\nTéléphone : ${phone || 'non renseigné'}\n\nMontant envisagé : ${amount}\nFréquence : ${freq}\nDomaine à soutenir : ${domaine}\n\nMessage :\n${message || 'aucun'}`;
     const subject = `Nouvelle proposition de don - ${name || 'Sans nom'}`;
     const mailto = `mailto:snaong2000@yahoo.fr?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    window.location.href = mailto;
+    snaEnvoyer(e.target, 'Don', body, mailto);
   });
 
   /* ---- FAQ accordéon ---- */

@@ -256,6 +256,7 @@ footer{background:var(--navy-dark);color:var(--white);padding:70px 0 26px}
   .hero-actions .btn{width:100%;justify-content:center}
 }
 </style>
+<script src="envoi.js"></script>
 </head>
 <body>
 
@@ -644,7 +645,7 @@ footer{background:var(--navy-dark);color:var(--white);padding:70px 0 26px}
     if(f.message.value.trim() === autoText.trim()){ f.message.focus(); showToast('Complétez votre message avant d\'envoyer'); return; }
     if(!f.email.checkValidity()){ f.email.focus(); showToast('Adresse email invalide'); return; }
     if(f.cv.value.trim() && !f.cv.checkValidity()){ f.cv.focus(); showToast('Le lien du CV doit commencer par https://'); return; }
-    window.location.href = `mailto:${MAIL_TO}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(body())}`;
+    snaEnvoyer(e.target, subject(), body(), `mailto:${MAIL_TO}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(body())}`);
   });
 
   function showToast(msg){
